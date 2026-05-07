@@ -300,9 +300,9 @@ function renderElementLine(ctx, element, options) {
             return display?.showTodos === false ? null : renderTodosLine(ctx);
     }
 }
-function renderCompact(ctx) {
+function renderCompact(ctx, terminalWidth) {
     const lines = [];
-    const sessionLine = renderSessionLine(ctx);
+    const sessionLine = renderSessionLine(ctx, terminalWidth);
     if (sessionLine) {
         lines.push(sessionLine);
     }
@@ -429,7 +429,7 @@ export function render(ctx) {
         }
     }
     else {
-        const headerLines = renderCompact(ctx);
+        const headerLines = renderCompact(ctx, terminalWidth);
         const activityLines = collectActivityLines(ctx);
         lines = [...headerLines];
         if (showSeparators && activityLines.length > 0) {

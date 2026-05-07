@@ -65,6 +65,7 @@ export function renderProjectLine(ctx: RenderContext): string | null {
     } else if (ctx.effortLevel) {
       modelDisplay += ` ${ctx.effortLevel}`;
     }
+    modelDisplay = modelDisplay.toUpperCase();
     parts.push(modelColor(`[${modelDisplay}]`, colors));
   }
 

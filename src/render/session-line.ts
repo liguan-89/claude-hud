@@ -2,8 +2,9 @@ import type { RenderContext } from '../types.js';
 import { isLimitReached } from '../types.js';
 import { getContextPercent, getBufferedPercent, getModelName, formatModelName, getProviderLabel, getTotalTokens, shouldHideUsage } from '../stdin.js';
 import { getOutputSpeed } from '../speed-tracker.js';
-import { coloredBar, critical, git as gitColor, gitBranch as gitBranchColor, label, model as modelColor, project as projectColor, getContextColor, getQuotaColor, quotaBar, custom as customColor, RESET } from './colors.js';
+import { coloredBar, critical, git as gitColor, gitBranch as gitBranchColor, green, label, model as modelColor, project as projectColor, getContextColor, getQuotaColor, quotaBar, custom as customColor, RESET } from './colors.js';
 import { getAdaptiveBarWidth } from '../utils/terminal.js';
+import { codePointCellWidth, isCjkAmbiguousWide } from './width.js';
 import { renderCostEstimate } from './lines/cost.js';
 import { renderBalanceLine } from './lines/balance.js';
 import { renderPromptCacheLine } from './lines/prompt-cache.js';
@@ -17,7 +18,7 @@ const DEBUG = process.env.DEBUG?.includes('claude-hud') || process.env.DEBUG ===
  * Renders the full session line (model + context bar + project + git + counts + usage + duration).
  * Used for compact layout mode.
  */
-export function renderSessionLine(ctx: RenderContext): string {
+export function renderSessionLine(ctx: RenderContext, terminalWidth?: number | null): string {
   const model = formatModelName(getModelName(ctx.stdin), ctx.config?.display?.modelFormat, ctx.config?.display?.modelOverride);
 
   const rawPercent = getContextPercent(ctx.stdin);
@@ -54,15 +55,51 @@ export function renderSessionLine(ctx: RenderContext): string {
   } else if (ctx.effortLevel) {
     modelDisplay += ` ${ctx.effortLevel}`;
   }
+  modelDisplay = modelDisplay.toUpperCase();
+
+  // Compute speed early for right-alignment in first segment
+  let speedText = '';
+  if (display?.showSpeed) {
+    const speed = getOutputSpeed(ctx.stdin) ?? 0;
+    speedText = `${getContextColor(percent, colors, contextThresholds)}${t('format.out')}: ${speed.toFixed(1)} ${t('format.tokPerSec')}${RESET}`;
+  }
 
   if (display?.showModel !== false && display?.showContextBar !== false) {
-    parts.push(`${modelColor(`[${modelDisplay}]`, colors)} COMPACT ${bar} ${contextValueDisplay}`);
+    parts.push(`${modelColor(`[${modelDisplay}]`, colors)} ${green('COMPACT')} ${bar} ${contextValueDisplay}`);
   } else if (display?.showModel !== false) {
     parts.push(`${modelColor(`[${modelDisplay}]`, colors)} ${contextValueDisplay}`);
   } else if (display?.showContextBar !== false) {
-    parts.push(`COMPACT ${bar} ${contextValueDisplay}`);
+    parts.push(`${green('COMPACT')} ${bar} ${contextValueDisplay}`);
   } else {
     parts.push(contextValueDisplay);
+  }
+
+  // Right-align speed after the first segment
+  if (speedText && terminalWidth && typeof terminalWidth === 'number' && terminalWidth > 0) {
+    // Use ambiguousWide=false: on modern macOS terminals, box-drawing
+    // chars (█░◑) render as 1 cell, not 2. CJK chars are still 2 cells
+    // because isWideCodePoint catches them independently.
+    const ambiguousWide = false;
+    const bare = parts[0].replace(/\x1b\[[0-9;]*m/g, '');
+    let visualWidth = 0;
+    for (const ch of bare) {
+      const cp = ch.codePointAt(0);
+      if (cp !== undefined) visualWidth += codePointCellWidth(cp, ambiguousWide);
+    }
+    let speedWidth = 0;
+    for (const ch of speedText) {
+      const cp = ch.codePointAt(0);
+      if (cp !== undefined) speedWidth += codePointCellWidth(cp, ambiguousWide);
+    }
+    const padding = terminalWidth - visualWidth - speedWidth - barWidth - 2;
+    if (padding > 1) {
+      parts[0] += ' '.repeat(padding) + speedText;
+      speedText = ''; // consumed
+    }
+  }
+  // Fallback: no room for right-align, attach to first segment
+  if (speedText) {
+    parts[0] += `  ${speedText}`;
   }
 
   // Project path + git status (SECOND)
@@ -280,13 +317,6 @@ export function renderSessionLine(ctx: RenderContext): string {
   const balanceLine = renderBalanceLine(ctx);
   if (balanceLine) {
     parts.push(balanceLine);
-  }
-
-  if (display?.showSpeed) {
-    const speed = getOutputSpeed(ctx.stdin);
-    if (speed !== null) {
-      parts.push(label(`${t('format.out')}: ${speed.toFixed(1)} ${t('format.tokPerSec')}`, colors));
-    }
   }
 
   if (ctx.extraLabel) {

@@ -9,6 +9,8 @@ const SPEED_WINDOW_MS = 2000;
 // spurious multi-thousand tok/s readings (see #481). Require at least
 // half a second of elapsed time before reporting a speed.
 const MIN_DELTA_MS = 500;
+// Keep showing last speed for this long after streaming stops
+const SPEED_STALE_MS = 5000;
 const CACHE_DIRNAME = 'speed-cache';
 const LEGACY_CACHE_FILENAME = '.speed-cache.json';
 const defaultDeps = {
@@ -33,6 +35,10 @@ function readCache(homeDir, transcriptPath) {
         const parsed = JSON.parse(content);
         if (typeof parsed.outputTokens !== 'number' || typeof parsed.timestamp !== 'number') {
             return null;
+        }
+        // lastSpeed may be absent from old cache files
+        if (typeof parsed.lastSpeed !== 'number') {
+            parsed.lastSpeed = 0;
         }
         return parsed;
     }
@@ -82,30 +88,34 @@ export function getOutputSpeed(stdin, overrides = {}) {
     const homeDir = deps.homeDir();
     removeLegacyCache(homeDir);
     const previous = readCache(homeDir, transcriptPath);
+    const staleFallback = () => {
+        if (previous && previous.lastSpeed > 0 && (now - previous.timestamp) < SPEED_STALE_MS) {
+            return previous.lastSpeed;
+        }
+        return null;
+    };
     if (!previous) {
-        writeCache(homeDir, transcriptPath, { outputTokens, timestamp: now });
+        writeCache(homeDir, transcriptPath, { outputTokens, timestamp: now, lastSpeed: 0 });
         return null;
     }
     if (outputTokens < previous.outputTokens) {
-        writeCache(homeDir, transcriptPath, { outputTokens, timestamp: now });
+        writeCache(homeDir, transcriptPath, { outputTokens, timestamp: now, lastSpeed: 0 });
         return null;
     }
-    let speed = null;
     const deltaTokens = outputTokens - previous.outputTokens;
     const deltaMs = now - previous.timestamp;
     if (deltaMs > SPEED_WINDOW_MS) {
-        writeCache(homeDir, transcriptPath, { outputTokens, timestamp: now });
-        return null;
+        writeCache(homeDir, transcriptPath, { outputTokens, timestamp: now, lastSpeed: previous.lastSpeed });
+        return staleFallback();
     }
     if (deltaTokens <= 0) {
-        writeCache(homeDir, transcriptPath, { outputTokens, timestamp: now });
-        return null;
+        return staleFallback();
     }
     if (deltaMs < MIN_DELTA_MS) {
-        return null;
+        return staleFallback();
     }
-    speed = deltaTokens / (deltaMs / 1000);
-    writeCache(homeDir, transcriptPath, { outputTokens, timestamp: now });
+    const speed = deltaTokens / (deltaMs / 1000);
+    writeCache(homeDir, transcriptPath, { outputTokens, timestamp: now, lastSpeed: speed });
     return speed;
 }
 //# sourceMappingURL=speed-tracker.js.map

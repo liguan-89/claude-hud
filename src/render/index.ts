@@ -374,10 +374,10 @@ function renderElementLine(
   }
 }
 
-function renderCompact(ctx: RenderContext): string[] {
+function renderCompact(ctx: RenderContext, terminalWidth?: number | null): string[] {
   const lines: string[] = [];
 
-  const sessionLine = renderSessionLine(ctx);
+  const sessionLine = renderSessionLine(ctx, terminalWidth);
   if (sessionLine) {
     lines.push(sessionLine);
   }
@@ -528,7 +528,7 @@ export function render(ctx: RenderContext): void {
       }
     }
   } else {
-    const headerLines = renderCompact(ctx);
+    const headerLines = renderCompact(ctx, terminalWidth);
     const activityLines = collectActivityLines(ctx);
     lines = [...headerLines];
 
