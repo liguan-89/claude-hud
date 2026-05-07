@@ -4,6 +4,8 @@ import { renderToolsLine } from './tools-line.js';
 import { renderAgentsLine } from './agents-line.js';
 import { renderTodosLine } from './todos-line.js';
 import { renderIdentityLine, renderProjectLine, renderAddedDirsLine, renderGitFilesLine, renderEnvironmentLine, renderPromptCacheLine, renderUsageLine, renderMemoryLine, renderSessionTokensLine, } from './lines/index.js';
+import { renderCostEstimate } from './lines/cost.js';
+import { renderBalanceLine } from './lines/balance.js';
 import { dim, RESET } from './colors.js';
 import { getTerminalWidth, UNKNOWN_TERMINAL_WIDTH } from '../utils/terminal.js';
 import { codePointCellWidth, isCjkAmbiguousWide } from './width.js';
@@ -222,14 +224,8 @@ function wrapLineToWidth(line, maxWidth) {
     }
     return wrapped;
 }
-// `length` is a target visual width in cells.
-// `─` (U+2500) is East Asian Ambiguous-width: rendered as 2 cells in CJK
-// terminals and 1 cell elsewhere. Repeating it `length` times in CJK mode
-// would double the visual width and force the terminal to wrap.
 function makeSeparator(length) {
-    const cellsPerDash = isCjkAmbiguousWide() ? 2 : 1;
-    const repeats = Math.max(1, Math.floor(length / cellsPerDash));
-    return dim('─'.repeat(repeats));
+    return dim('─'.repeat(Math.max(1, length)));
 }
 const ACTIVITY_ELEMENTS = new Set(['tools', 'agents', 'todos']);
 function buildMergeGroupLookup(mergeGroups) {
@@ -405,6 +401,20 @@ export function render(ctx) {
                 lines.push(sessionTokensLine);
             }
         }
+        // Session cost estimate
+        if (ctx.config?.display?.showCost) {
+            const costLine = renderCostEstimate(ctx);
+            if (costLine) {
+                lines.push(costLine);
+            }
+        }
+        // DeepSeek 余额
+        if (ctx.config?.display?.showBalance) {
+            const balanceLine = renderBalanceLine(ctx);
+            if (balanceLine) {
+                lines.push(balanceLine);
+            }
+        }
         if (showSeparators) {
             const firstActivityIndex = renderedLines.findIndex(({ isActivity }) => isActivity);
             if (firstActivityIndex > 0) {
@@ -434,7 +444,12 @@ export function render(ctx) {
     // UNKNOWN_TERMINAL_WIDTH fallback, wrapping would use an arbitrary value
     // and produce incorrect line breaks.
     const wrapWidth = terminalWidth !== UNKNOWN_TERMINAL_WIDTH ? (terminalWidth ?? 0) : 0;
-    const visibleLines = physicalLines.flatMap(line => wrapLineToWidth(line, wrapWidth));
+    const visibleLines = physicalLines.flatMap(line => {
+        // 分隔线跳过换行裁切 — 转义字符计数虚高会导致换行逻辑误裁
+        if (/^[─]+$/.test(stripAnsi(line)))
+            return [line];
+        return wrapLineToWidth(line, wrapWidth);
+    });
     for (const line of visibleLines) {
         const outputLine = `${RESET}${line}`;
         console.log(outputLine);

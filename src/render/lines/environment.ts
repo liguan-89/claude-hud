@@ -13,7 +13,7 @@ export function renderEnvironmentLine(ctx: RenderContext): string | null {
 
   if (showCounts && totalCounts >= threshold && totalCounts > 0) {
     if (ctx.claudeMdCount > 0) {
-      parts.push(`${ctx.claudeMdCount} CLAUDE.md`);
+      parts.push(`${ctx.claudeMdCount} ${t("label.claudeMd")}`);
     }
 
     if (ctx.rulesCount > 0) {
@@ -21,7 +21,7 @@ export function renderEnvironmentLine(ctx: RenderContext): string | null {
     }
 
     if (ctx.mcpCount > 0) {
-      parts.push(`${ctx.mcpCount} MCPs`);
+      parts.push(`${ctx.mcpCount} ${t("label.mcps")}`);
     }
 
     if (ctx.hooksCount > 0) {
@@ -30,7 +30,7 @@ export function renderEnvironmentLine(ctx: RenderContext): string | null {
   }
 
   if (showOutputStyle && ctx.outputStyle) {
-    parts.push(`style: ${ctx.outputStyle}`);
+    parts.push(`${t("label.outputStyle")}: ${ctx.outputStyle}`);
   }
 
   if (parts.length === 0) {

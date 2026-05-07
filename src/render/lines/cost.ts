@@ -1,5 +1,5 @@
 import type { RenderContext } from '../../types.js';
-import { resolveSessionCost, formatUsd } from '../../cost.js';
+import { resolveSessionCost, formatCost } from '../../cost.js';
 import { t } from '../../i18n/index.js';
 import { label } from '../colors.js';
 
@@ -8,11 +8,11 @@ export function renderCostEstimate(ctx: RenderContext): string | null {
     return null;
   }
 
-  const cost = resolveSessionCost(ctx.stdin, ctx.transcript.sessionTokens);
+  const cost = resolveSessionCost(ctx.stdin, ctx.transcript.sessionTokens, ctx.config?.pricing);
   if (!cost) {
     return null;
   }
 
   const labelKey = cost.source === 'native' ? 'label.cost' : 'label.estimatedCost';
-  return label(`${t(labelKey)} ${formatUsd(cost.totalUsd)}`, ctx.config?.colors);
+  return label(`${t(labelKey)} ${formatCost(cost.totalUsd, cost.currency)}`, ctx.config?.colors);
 }

@@ -9,20 +9,20 @@ export function renderEnvironmentLine(ctx) {
     const parts = [];
     if (showCounts && totalCounts >= threshold && totalCounts > 0) {
         if (ctx.claudeMdCount > 0) {
-            parts.push(`${ctx.claudeMdCount} CLAUDE.md`);
+            parts.push(`${ctx.claudeMdCount} ${t("label.claudeMd")}`);
         }
         if (ctx.rulesCount > 0) {
             parts.push(`${ctx.rulesCount} ${t("label.rules")}`);
         }
         if (ctx.mcpCount > 0) {
-            parts.push(`${ctx.mcpCount} MCPs`);
+            parts.push(`${ctx.mcpCount} ${t("label.mcps")}`);
         }
         if (ctx.hooksCount > 0) {
             parts.push(`${ctx.hooksCount} ${t("label.hooks")}`);
         }
     }
     if (showOutputStyle && ctx.outputStyle) {
-        parts.push(`style: ${ctx.outputStyle}`);
+        parts.push(`${t("label.outputStyle")}: ${ctx.outputStyle}`);
     }
     if (parts.length === 0) {
         return null;

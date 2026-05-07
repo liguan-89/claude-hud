@@ -11,7 +11,7 @@ export declare function model(text: string, colors?: Partial<HudColorOverrides>)
 export declare function project(text: string, colors?: Partial<HudColorOverrides>): string;
 export declare function git(text: string, colors?: Partial<HudColorOverrides>): string;
 export declare function gitBranch(text: string, colors?: Partial<HudColorOverrides>): string;
-export declare function label(text: string, colors?: Partial<HudColorOverrides>): string;
+export declare function label(text: string, _colors?: Partial<HudColorOverrides>): string;
 export declare function custom(text: string, colors?: Partial<HudColorOverrides>): string;
 export declare function warning(text: string, colors?: Partial<HudColorOverrides>): string;
 export declare function critical(text: string, colors?: Partial<HudColorOverrides>): string;

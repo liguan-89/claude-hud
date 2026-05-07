@@ -80,8 +80,8 @@ export function git(text, colors) {
 export function gitBranch(text, colors) {
     return withOverride(text, colors?.gitBranch, CYAN);
 }
-export function label(text, colors) {
-    return withOverride(text, colors?.label, DIM);
+export function label(text, _colors) {
+    return text;
 }
 export function custom(text, colors) {
     return withOverride(text, colors?.custom, CLAUDE_ORANGE);

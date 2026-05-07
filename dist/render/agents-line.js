@@ -1,4 +1,5 @@
 import { yellow, green, magenta, label } from './colors.js';
+import { tn } from '../i18n/index.js';
 const MAX_RECENT_COMPLETED = 2;
 const MAX_AGENTS_SHOWN = 3;
 export function renderAgentsLine(ctx) {
@@ -37,7 +38,7 @@ function getStatusIcon(status) {
 }
 function formatAgent(agent, colors) {
     const statusIcon = getStatusIcon(agent.status);
-    const type = magenta(agent.type);
+    const type = magenta(tn(agent.type));
     const model = agent.model ? label(`[${agent.model}]`, colors) : '';
     const desc = agent.description
         ? label(`: ${truncateDesc(agent.description)}`, colors)

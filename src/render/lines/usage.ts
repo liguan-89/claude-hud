@@ -40,7 +40,7 @@ export function renderUsageLine(
         ? formatResetTime(ctx.usageData.fiveHourResetAt, timeFormat)
         : formatResetTime(ctx.usageData.sevenDayResetAt, timeFormat);
     if (usageCompact) {
-      return critical(`⚠ Limit${resetTime ? ` (${resetTime})` : ""}`, colors);
+      return critical(`⚠ ${t('status.limit')}${resetTime ? ` (${resetTime})` : ""}`, colors);
     }
     const resetSuffix = resetTime
       ? showResetLabel

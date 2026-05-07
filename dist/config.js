@@ -61,6 +61,7 @@ export const DEFAULT_CONFIG = {
         showPromptCache: false,
         promptCacheTtlSeconds: 300,
         showSessionTokens: false,
+        showBalance: false,
         showOutputStyle: false,
         mergeGroups: DEFAULT_MERGE_GROUPS.map(group => [...group]),
         autocompactBuffer: 'enabled',
@@ -111,6 +112,13 @@ function validateContextValue(value) {
 }
 function validateLanguage(value) {
     return value === 'en' || value === 'zh';
+}
+function detectLanguage() {
+    const langEnv = process.env.LANG || process.env.LC_ALL || '';
+    if (/^zh_/i.test(langEnv)) {
+        return 'zh';
+    }
+    return 'en';
 }
 function validateModelFormat(value) {
     return value === 'full' || value === 'compact' || value === 'short';
@@ -255,11 +263,42 @@ function validateFreshnessMs(value) {
     }
     return Math.max(0, Math.floor(value));
 }
+function validatePricingProvider(value) {
+    return value === 'deepseek-v4-pro' || value === 'deepseek-v4-flash' || value === 'custom';
+}
+function validatePricingUsd(value) {
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+        return value;
+    }
+    return undefined;
+}
+function validateCurrency(value) {
+    return value === 'usd' || value === 'cny';
+}
+function validatePricingConfig(raw) {
+    if (typeof raw !== 'object' || raw === null) {
+        return undefined;
+    }
+    const obj = raw;
+    const provider = validatePricingProvider(obj.provider) ? obj.provider : undefined;
+    const currency = validateCurrency(obj.currency) ? obj.currency : undefined;
+    const inputUsdPerMillion = validatePricingUsd(obj.inputUsdPerMillion);
+    const outputUsdPerMillion = validatePricingUsd(obj.outputUsdPerMillion);
+    const cacheReadUsdPerMillion = validatePricingUsd(obj.cacheReadUsdPerMillion);
+    const cacheWriteUsdPerMillion = validatePricingUsd(obj.cacheWriteUsdPerMillion);
+    // At minimum, need provider OR (input + output) prices
+    const hasProvider = provider !== undefined;
+    const hasCustomPrices = inputUsdPerMillion !== undefined && outputUsdPerMillion !== undefined;
+    if (!hasProvider && !hasCustomPrices) {
+        return undefined;
+    }
+    return { provider, currency, inputUsdPerMillion, outputUsdPerMillion, cacheReadUsdPerMillion, cacheWriteUsdPerMillion };
+}
 export function mergeConfig(userConfig) {
     const migrated = migrateConfig(userConfig);
     const language = validateLanguage(migrated.language)
         ? migrated.language
-        : DEFAULT_CONFIG.language;
+        : detectLanguage();
     const lineLayout = validateLineLayout(migrated.lineLayout)
         ? migrated.lineLayout
         : DEFAULT_CONFIG.lineLayout;
@@ -370,6 +409,9 @@ export function mergeConfig(userConfig) {
         showSessionTokens: typeof migrated.display?.showSessionTokens === 'boolean'
             ? migrated.display.showSessionTokens
             : DEFAULT_CONFIG.display.showSessionTokens,
+        showBalance: typeof migrated.display?.showBalance === 'boolean'
+            ? migrated.display.showBalance
+            : DEFAULT_CONFIG.display.showBalance,
         showOutputStyle: typeof migrated.display?.showOutputStyle === 'boolean'
             ? migrated.display.showOutputStyle
             : DEFAULT_CONFIG.display.showOutputStyle,
@@ -432,7 +474,8 @@ export function mergeConfig(userConfig) {
             ? migrated.colors.custom
             : DEFAULT_CONFIG.colors.custom,
     };
-    return { language, lineLayout, showSeparators, pathLevels, maxWidth, forceMaxWidth, elementOrder, gitStatus, display, colors };
+    const pricing = validatePricingConfig(migrated.pricing);
+    return { language, lineLayout, showSeparators, pathLevels, maxWidth, forceMaxWidth, elementOrder, gitStatus, display, colors, pricing };
 }
 export async function loadConfig() {
     const configPath = getConfigPath();

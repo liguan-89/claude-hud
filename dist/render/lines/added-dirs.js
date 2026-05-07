@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dim, label } from '../colors.js';
+import { t, fm } from '../../i18n/index.js';
 const CONTROL_AND_BIDI_PATTERN = new RegExp('[' +
     '\\u0000-\\u001F\\u007F-\\u009F' +
     '\\u061C\\u200E\\u200F' +
@@ -73,8 +74,8 @@ export function renderAddedDirsLine(ctx) {
         return safeHyperlink(getFileHref(dir), dim(name));
     });
     if (overflow > 0) {
-        rendered.push(dim(`+${overflow} more`));
+        rendered.push(dim(fm('format.more', overflow)));
     }
-    return `${label('Added dirs:', colors)} ${rendered.join(dim(', '))}`;
+    return `${label(`${t('label.addedDirs')}:`, colors)} ${rendered.join(dim(', '))}`;
 }
 //# sourceMappingURL=added-dirs.js.map

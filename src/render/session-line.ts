@@ -5,8 +5,9 @@ import { getOutputSpeed } from '../speed-tracker.js';
 import { coloredBar, critical, git as gitColor, gitBranch as gitBranchColor, label, model as modelColor, project as projectColor, getContextColor, getQuotaColor, quotaBar, custom as customColor, RESET } from './colors.js';
 import { getAdaptiveBarWidth } from '../utils/terminal.js';
 import { renderCostEstimate } from './lines/cost.js';
+import { renderBalanceLine } from './lines/balance.js';
 import { renderPromptCacheLine } from './lines/prompt-cache.js';
-import { t } from '../i18n/index.js';
+import { t, fm } from '../i18n/index.js';
 import type { TimeFormatMode } from '../config.js';
 import { formatResetTime } from './format-reset-time.js';
 
@@ -55,11 +56,11 @@ export function renderSessionLine(ctx: RenderContext): string {
   }
 
   if (display?.showModel !== false && display?.showContextBar !== false) {
-    parts.push(`${modelColor(`[${modelDisplay}]`, colors)} ${bar} ${contextValueDisplay}`);
+    parts.push(`${modelColor(`[${modelDisplay}]`, colors)} COMPACT ${bar} ${contextValueDisplay}`);
   } else if (display?.showModel !== false) {
     parts.push(`${modelColor(`[${modelDisplay}]`, colors)} ${contextValueDisplay}`);
   } else if (display?.showContextBar !== false) {
-    parts.push(`${bar} ${contextValueDisplay}`);
+    parts.push(`COMPACT ${bar} ${contextValueDisplay}`);
   } else {
     parts.push(contextValueDisplay);
   }
@@ -134,7 +135,7 @@ export function renderSessionLine(ctx: RenderContext): string {
   }
 
   if (display?.showClaudeCodeVersion && ctx.claudeCodeVersion) {
-    parts.push(label(`CC v${ctx.claudeCodeVersion}`, colors));
+    parts.push(label(`${t('label.ccVersion')}${ctx.claudeCodeVersion}`, colors));
   }
 
   // Config counts (respects environmentThreshold)
@@ -144,7 +145,7 @@ export function renderSessionLine(ctx: RenderContext): string {
 
     if (totalCounts > 0 && totalCounts >= envThreshold) {
       if (ctx.claudeMdCount > 0) {
-        parts.push(label(`${ctx.claudeMdCount} CLAUDE.md`, colors));
+        parts.push(label(`${ctx.claudeMdCount} ${t('label.claudeMd')}`, colors));
       }
 
       if (ctx.rulesCount > 0) {
@@ -152,7 +153,7 @@ export function renderSessionLine(ctx: RenderContext): string {
       }
 
       if (ctx.mcpCount > 0) {
-        parts.push(label(`${ctx.mcpCount} MCPs`, colors));
+        parts.push(label(`${ctx.mcpCount} ${t('label.mcps')}`, colors));
       }
 
       if (ctx.hooksCount > 0) {
@@ -171,7 +172,7 @@ export function renderSessionLine(ctx: RenderContext): string {
         ? formatResetTime(ctx.usageData.fiveHourResetAt, timeFormat)
         : formatResetTime(ctx.usageData.sevenDayResetAt, timeFormat);
       if (usageCompact) {
-        parts.push(critical(`⚠ Limit${resetTime ? ` (${resetTime})` : ''}`, colors));
+        parts.push(critical(`⚠ ${t('status.limit')}${resetTime ? ` (${resetTime})` : ''}`, colors));
       } else {
         const resetSuffix = resetTime
           ? showResetLabel
@@ -274,6 +275,11 @@ export function renderSessionLine(ctx: RenderContext): string {
   const costEstimate = renderCostEstimate(ctx);
   if (costEstimate) {
     parts.push(costEstimate);
+  }
+
+  const balanceLine = renderBalanceLine(ctx);
+  if (balanceLine) {
+    parts.push(balanceLine);
   }
 
   if (display?.showSpeed) {

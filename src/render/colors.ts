@@ -100,8 +100,8 @@ export function gitBranch(text: string, colors?: Partial<HudColorOverrides>): st
   return withOverride(text, colors?.gitBranch, CYAN);
 }
 
-export function label(text: string, colors?: Partial<HudColorOverrides>): string {
-  return withOverride(text, colors?.label, DIM);
+export function label(text: string, _colors?: Partial<HudColorOverrides>): string {
+  return text;
 }
 
 export function custom(text: string, colors?: Partial<HudColorOverrides>): string {

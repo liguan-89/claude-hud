@@ -10,6 +10,8 @@ import { getMemoryUsage } from "./memory.js";
 import { resolveEffortLevel } from "./effort.js";
 import { applyContextWindowFallback } from "./context-cache.js";
 import { getUsageFromExternalSnapshot } from "./external-usage.js";
+import { getBalance } from "./balance.js";
+import type { DeepSeekBalanceInfo } from "./balance.js";
 import { setLanguage, t } from "./i18n/index.js";
 import type { RenderContext } from "./types.js";
 
@@ -113,6 +115,15 @@ export async function main(overrides: Partial<MainDeps> = {}): Promise<void> {
         ? await deps.getMemoryUsage()
         : null;
 
+    let balance: DeepSeekBalanceInfo | null = null;
+    if (config.display.showBalance && config.pricing?.provider?.startsWith('deepseek')) {
+      try {
+        balance = await getBalance();
+      } catch {
+        balance = null;
+      }
+    }
+
     const ctx: RenderContext = {
       stdin,
       transcript,
@@ -130,6 +141,7 @@ export async function main(overrides: Partial<MainDeps> = {}): Promise<void> {
       claudeCodeVersion,
       effortLevel: effortInfo?.level,
       effortSymbol: effortInfo?.symbol,
+      balance,
     };
 
     deps.render(ctx);

@@ -5,7 +5,7 @@ import type { RenderContext } from '../../types.js';
 import { getModelName, formatModelName, getProviderLabel } from '../../stdin.js';
 import { getOutputSpeed } from '../../speed-tracker.js';
 import { git as gitColor, gitBranch as gitBranchColor, warning as warningColor, critical as criticalColor, label, model as modelColor, project as projectColor, red, green, yellow, dim, custom as customColor } from '../colors.js';
-import { t } from '../../i18n/index.js';
+import { t, fm } from '../../i18n/index.js';
 import { renderCostEstimate } from './cost.js';
 import { normalizeAddedDirs, sanitize as sanitizeDisplayText, basenameOf, truncateBasename, MAX_RENDERED_ADDED_DIRS } from './added-dirs.js';
 
@@ -89,7 +89,7 @@ export function renderProjectLine(ctx: RenderContext): string | null {
       return safeHyperlink(getFileHref(dir), text);
     });
     if (overflow > 0) {
-      rendered.push(dim(`+${overflow} more`));
+      rendered.push(dim(fm('format.more', overflow)));
     }
     addedDirsPart = rendered.join(' ');
   }
@@ -149,7 +149,7 @@ export function renderProjectLine(ctx: RenderContext): string | null {
   }
 
   if (display?.showClaudeCodeVersion && ctx.claudeCodeVersion) {
-    parts.push(label(`CC v${ctx.claudeCodeVersion}`, colors));
+    parts.push(label(`${t('label.ccVersion')}${ctx.claudeCodeVersion}`, colors));
   }
 
   if (ctx.extraLabel) {
@@ -254,7 +254,7 @@ export function renderGitFilesLine(ctx: RenderContext, terminalWidth: number | n
     statParts.push(entry);
   }
 
-  if (overflow > 0) statParts.push(dim(`+${overflow} more`));
+  if (overflow > 0) statParts.push(dim(fm('format.more', overflow)));
   if (untracked > 0) statParts.push(dim(`?${untracked}`));
 
   return statParts.join('  ');

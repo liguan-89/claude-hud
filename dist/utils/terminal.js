@@ -27,11 +27,11 @@ export function getAdaptiveBarWidth() {
     const cols = getTerminalWidth({ preferEnv: true });
     if (cols !== null) {
         if (cols >= 100)
-            return 10;
+            return 15;
         if (cols >= 60)
-            return 6;
-        return 4;
+            return 9;
+        return 6;
     }
-    return 10;
+    return 15;
 }
 //# sourceMappingURL=terminal.js.map

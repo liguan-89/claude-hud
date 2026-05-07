@@ -13,6 +13,16 @@ export type GitBranchOverflowMode = 'truncate' | 'wrap';
 export type ModelFormatMode = 'full' | 'compact' | 'short';
 export type TimeFormatMode = 'relative' | 'absolute' | 'both';
 export type HudElement = 'project' | 'addedDirs' | 'context' | 'usage' | 'promptCache' | 'memory' | 'environment' | 'tools' | 'agents' | 'todos';
+export type PricingProvider = 'deepseek-v4-pro' | 'deepseek-v4-flash' | 'custom';
+export type Currency = 'usd' | 'cny';
+export interface HudPricingConfig {
+    provider?: PricingProvider;
+    currency?: Currency;
+    inputUsdPerMillion?: number;
+    outputUsdPerMillion?: number;
+    cacheReadUsdPerMillion?: number;
+    cacheWriteUsdPerMillion?: number;
+}
 export type AddedDirsLayout = 'inline' | 'line';
 export type HudColorName = 'dim' | 'red' | 'green' | 'yellow' | 'magenta' | 'cyan' | 'brightBlue' | 'brightMagenta';
 /** A color value: named preset, 256-color index (0-255), or hex string (#rrggbb). */
@@ -75,6 +85,7 @@ export interface HudConfig {
         showPromptCache: boolean;
         promptCacheTtlSeconds: number;
         showSessionTokens: boolean;
+        showBalance: boolean;
         showOutputStyle: boolean;
         mergeGroups: HudElement[][];
         autocompactBuffer: AutocompactBufferMode;
@@ -91,6 +102,7 @@ export interface HudConfig {
         timeFormat: TimeFormatMode;
     };
     colors: HudColorOverrides;
+    pricing?: HudPricingConfig;
 }
 export declare const DEFAULT_CONFIG: HudConfig;
 export declare function getConfigPath(): string;
