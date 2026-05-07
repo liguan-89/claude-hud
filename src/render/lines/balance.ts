@@ -1,6 +1,6 @@
 import type { RenderContext } from '../../types.js';
 import { t } from '../../i18n/index.js';
-import { label } from '../colors.js';
+import { green, yellow, red, RESET } from '../colors.js';
 
 export function renderBalanceLine(ctx: RenderContext): string | null {
   if (ctx.config?.display?.showBalance !== true) return null;
@@ -14,5 +14,14 @@ export function renderBalanceLine(ctx: RenderContext): string | null {
   const symbol = currency === 'CNY' ? '¥' : '$';
   const indicator = isAvailable ? '' : ' ⚠️';
 
-  return label(`${t('label.balance')} ${symbol}${formattedAmount}${indicator}`, ctx.config?.colors);
+  let color: (s: string) => string;
+  if (amount <= 5) {
+    color = red;
+  } else if (amount <= 10) {
+    color = yellow;
+  } else {
+    color = green;
+  }
+
+  return `${color(`${t('label.balance')} ${symbol}${formattedAmount}${indicator}`)}${RESET}`;
 }
